@@ -398,37 +398,6 @@ contributors: Nicolò Ribaudo
         </emu-alg>
       </emu-clause>
 
-      <emu-clause id="sec-import-call-runtime-semantics-EvaluateImportCallSpecifier" type="sdo">
-        <h1><ins>Runtime Semantics: EvaluateImportCallSpecifier</ins></h1>
-
-        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,`? `)`</emu-grammar>
-        <emu-alg>
-          1. Let _ref_ be ? Evaluation of |AssignmentExpression|.
-          1. Return ? GetValue(_ref_).
-        </emu-alg>
-
-        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,` AssignmentExpression `,`? `)`</emu-grammar>
-        <emu-alg>
-          1. Let _ref_ be ? Evaluation of the first |AssignmentExpression|.
-          1. Return ? GetValue(_ref_).
-        </emu-alg>
-      </emu-clause>
-
-      <emu-clause id="sec-import-call-runtime-semantics-EvaluateImportCallOptions" type="sdo">
-        <h1><ins>Runtime Semantics: EvaluateImportCallOptions</ins></h1>
-
-        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,`? `)`</emu-grammar>
-        <emu-alg>
-          1. Return *undefined*.
-        </emu-alg>
-
-        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,` AssignmentExpression `,`? `)`</emu-grammar>
-        <emu-alg>
-          1. Let _ref_ be ? Evaluation of the second |AssignmentExpression|.
-          1. Return ? GetValue(_ref_).
-        </emu-alg>
-      </emu-clause>
-
       <emu-clause id="sec-evaluate-import-call" type="abstract operation">
         <h1>
           EvaluateImportCall (
@@ -482,58 +451,89 @@ contributors: Nicolò Ribaudo
           1. Perform HostLoadImportedModule(_referrer_, _moduleRequest_, ~empty~, _promiseCapability_).
           1. Return _promiseCapability_.[[Promise]].
         </emu-alg>
+      </emu-clause>
 
-        <emu-clause id="sec-ContinueDynamicImport" type="abstract operation">
-          <h1>
-            ContinueDynamicImport (
-              _promiseCapability_: a PromiseCapability Record,
-              _moduleCompletion_: either a normal completion containing a Module Record or a throw completion,
-              <ins>_phase_: ~defer~ or ~evaluation~,</ins>
-            ): ~unused~
-          </h1>
-          <dl class="header">
-            <dt>description</dt>
-            <dd>It completes the process of a dynamic import originally started by an <emu-xref href="#sec-import-calls">`import()`</emu-xref> call, resolving or rejecting the promise returned by that call as appropriate.</dd>
-          </dl>
-          <emu-alg>
-            1. If _moduleCompletion_ is an abrupt completion, then
-              1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _moduleCompletion_.[[Value]] »).
-              1. Return ~unused~.
-            1. Let _module_ be _moduleCompletion_.[[Value]].
-            1. Let _loadPromise_ be _module_.LoadRequestedModules().
-            1. Let _rejectedClosure_ be a new Abstract Closure with parameters (_reason_) that captures _promiseCapability_ and performs the following steps when called:
-              1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _reason_ »).
-              1. Return NormalCompletion(*undefined*).
-            1. Let _onRejected_ be CreateBuiltinFunction(_rejectedClosure_, 1, *""*, « »).
-            1. Let _linkAndEvaluateClosure_ be a new Abstract Closure with no parameters that captures _module_, _promiseCapability_, <ins>_phase_,</ins> and _onRejected_ and performs the following steps when called:
-              1. Let _link_ be Completion(_module_.Link()).
-              1. If _link_ is an abrupt completion, then
-                1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _link_.[[Value]] »).
-                1. Return NormalCompletion(*undefined*).
-              1. <del>Let _evaluatePromise_ be _module_.Evaluate().</del>
-              1. Let _fulfilledClosure_ be a new Abstract Closure with no parameters that captures _module_, <ins>_phase_,</ins> and _promiseCapability_ and performs the following steps when called:
-                1. Let _namespace_ be GetModuleNamespace(_module_, <ins>_phase_</ins>).
-                1. Perform ! <emu-meta effects="user-code">Call(_promiseCapability_.[[Resolve]], *undefined*, « _namespace_ »)</emu-meta>.
-                1. Return NormalCompletion(*undefined*).
-              1. <ins>If _phase_ is ~defer~, then</ins>
-                1. <ins>Let _evaluationList_ be GatherAsynchronousTransitiveDependencies(_module_).</ins>
-                1. <ins>If _evaluationList_ is empty, then</ins>
-                  1. <ins>Perform ! _fulfilledClosure_().</ins>
-                  1. <ins>Return NormalCompletion(*undefined*).</ins>
-                1. <ins>Let _asyncDepsEvaluationPromises_ be a new empty List.</ins>
-                1. <ins>For each Module Record _dep_ of _evaluationList_, append _dep_.Evaluate() to _asyncDepsEvaluationPromises_.</ins>
-                1. <ins>Let _evaluatePromise_ be SafePerformPromiseAll(_asyncDepsEvaluationPromises_).</ins>
-              1. <ins>Else,</ins>
-                1. <ins>Assert: _phase_ is ~evaluation~.</ins>
-                1. <ins>Let _evaluatePromise_ be _module_.Evaluate().</ins>
-              1. Let _onFulfilled_ be CreateBuiltinFunction(_fulfilledClosure_, 0, *""*, « »).
-              1. Perform PerformPromiseThen(_evaluatePromise_, _onFulfilled_, _onRejected_).
-              1. Return ~unused~.
-            1. Let _linkAndEvaluate_ be CreateBuiltinFunction(_linkAndEvaluateClosure_, 0, *""*, « »).
-            1. Perform PerformPromiseThen(_loadPromise_, _linkAndEvaluate_, _onRejected_).
+      <emu-clause id="sec-ContinueDynamicImport" type="abstract operation">
+        <h1>
+          ContinueDynamicImport (
+            _promiseCapability_: a PromiseCapability Record,
+            _moduleCompletion_: either a normal completion containing a Module Record or a throw completion,
+            <ins>_phase_: ~defer~ or ~evaluation~,</ins>
+          ): ~unused~
+        </h1>
+        <dl class="header">
+          <dt>description</dt>
+          <dd>It completes the process of a dynamic import originally started by an <emu-xref href="#sec-import-calls">`import()`</emu-xref> call, resolving or rejecting the promise returned by that call as appropriate.</dd>
+        </dl>
+        <emu-alg>
+          1. If _moduleCompletion_ is an abrupt completion, then
+            1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _moduleCompletion_.[[Value]] »).
             1. Return ~unused~.
-          </emu-alg>
-        </emu-clause>
+          1. Let _module_ be _moduleCompletion_.[[Value]].
+          1. Let _loadPromise_ be _module_.LoadRequestedModules().
+          1. Let _rejectedClosure_ be a new Abstract Closure with parameters (_reason_) that captures _promiseCapability_ and performs the following steps when called:
+            1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _reason_ »).
+            1. Return NormalCompletion(*undefined*).
+          1. Let _onRejected_ be CreateBuiltinFunction(_rejectedClosure_, 1, *""*, « »).
+          1. Let _linkAndEvaluateClosure_ be a new Abstract Closure with no parameters that captures _module_, _promiseCapability_, <ins>_phase_,</ins> and _onRejected_ and performs the following steps when called:
+            1. Let _link_ be Completion(_module_.Link()).
+            1. If _link_ is an abrupt completion, then
+              1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _link_.[[Value]] »).
+              1. Return NormalCompletion(*undefined*).
+            1. <del>Let _evaluatePromise_ be _module_.Evaluate().</del>
+            1. Let _fulfilledClosure_ be a new Abstract Closure with no parameters that captures _module_, <ins>_phase_,</ins> and _promiseCapability_ and performs the following steps when called:
+              1. Let _namespace_ be GetModuleNamespace(_module_, <ins>_phase_</ins>).
+              1. Perform ! <emu-meta effects="user-code">Call(_promiseCapability_.[[Resolve]], *undefined*, « _namespace_ »)</emu-meta>.
+              1. Return NormalCompletion(*undefined*).
+            1. <ins>If _phase_ is ~defer~, then</ins>
+              1. <ins>Let _evaluationList_ be GatherAsynchronousTransitiveDependencies(_module_).</ins>
+              1. <ins>If _evaluationList_ is empty, then</ins>
+                1. <ins>Perform ! _fulfilledClosure_().</ins>
+                1. <ins>Return NormalCompletion(*undefined*).</ins>
+              1. <ins>Let _asyncDepsEvaluationPromises_ be a new empty List.</ins>
+              1. <ins>For each Module Record _dep_ of _evaluationList_, append _dep_.Evaluate() to _asyncDepsEvaluationPromises_.</ins>
+              1. <ins>Let _evaluatePromise_ be SafePerformPromiseAll(_asyncDepsEvaluationPromises_).</ins>
+            1. <ins>Else,</ins>
+              1. <ins>Assert: _phase_ is ~evaluation~.</ins>
+              1. <ins>Let _evaluatePromise_ be _module_.Evaluate().</ins>
+            1. Let _onFulfilled_ be CreateBuiltinFunction(_fulfilledClosure_, 0, *""*, « »).
+            1. Perform PerformPromiseThen(_evaluatePromise_, _onFulfilled_, _onRejected_).
+            1. Return ~unused~.
+          1. Let _linkAndEvaluate_ be CreateBuiltinFunction(_linkAndEvaluateClosure_, 0, *""*, « »).
+          1. Perform PerformPromiseThen(_loadPromise_, _linkAndEvaluate_, _onRejected_).
+          1. Return ~unused~.
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-import-call-runtime-semantics-EvaluateImportCallSpecifier" type="sdo">
+        <h1><ins>Runtime Semantics: EvaluateImportCallSpecifier</ins></h1>
+
+        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,`? `)`</emu-grammar>
+        <emu-alg>
+          1. Let _ref_ be ? Evaluation of |AssignmentExpression|.
+          1. Return ? GetValue(_ref_).
+        </emu-alg>
+
+        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,` AssignmentExpression `,`? `)`</emu-grammar>
+        <emu-alg>
+          1. Let _ref_ be ? Evaluation of the first |AssignmentExpression|.
+          1. Return ? GetValue(_ref_).
+        </emu-alg>
+      </emu-clause>
+
+      <emu-clause id="sec-import-call-runtime-semantics-EvaluateImportCallOptions" type="sdo">
+        <h1><ins>Runtime Semantics: EvaluateImportCallOptions</ins></h1>
+
+        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,`? `)`</emu-grammar>
+        <emu-alg>
+          1. Return *undefined*.
+        </emu-alg>
+
+        <emu-grammar>ImportCallArguments : `(` AssignmentExpression `,` AssignmentExpression `,`? `)`</emu-grammar>
+        <emu-alg>
+          1. Let _ref_ be ? Evaluation of the second |AssignmentExpression|.
+          1. Return ? GetValue(_ref_).
+        </emu-alg>
       </emu-clause>
     </emu-clause>
   </emu-clause>
@@ -569,7 +569,7 @@ contributors: Nicolò Ribaudo
     <emu-clause id="sec-module-semantics">
       <h1>Module Semantics</h1>
 
-      <emu-clause id="sec-modulerequest-record">
+      <emu-clause id="sec-modulerequest-record" number="3">
         <h1><ins>ModuleRequest Records</ins></h1>
 
         <p>A <dfn id="modulerequest-record" variants="ModuleRequest Records">ModuleRequest Record</dfn> represents the request to import a module with given import attributes <ins>and import phase</ins>. It consists of the following fields:</p>
@@ -652,7 +652,7 @@ contributors: Nicolò Ribaudo
         </emu-clause>
       </emu-clause>
 
-      <emu-clause id="sec-static-semantics-modulerequests" type="sdo" number="3">
+      <emu-clause id="sec-static-semantics-modulerequests" type="sdo" number="4">
         <h1>Static Semantics: ModuleRequests ( ): a List of ModuleRequest Records</h1>
         <dl class="header">
         </dl>
@@ -745,7 +745,7 @@ contributors: Nicolò Ribaudo
         </emu-alg>
       </emu-clause>
 
-      <emu-clause id="sec-abstract-module-records" number="4">
+      <emu-clause id="sec-abstract-module-records" number="5">
         <h1>Abstract Module Records</h1>
         <p>A <dfn variants="Module Records">Module Record</dfn> encapsulates structural information about the imports and exports of a single module. This information is used to link the imports and exports of sets of connected modules. A Module Record includes four fields that are only used when evaluating a module.</p>
         <p>For specification purposes Module Records are values of the Record specification type and can be thought of as existing in a simple object-oriented hierarchy where Module Record is an abstract class with both abstract and concrete subclasses. This specification defines the abstract subclass named Cyclic Module Record and its concrete subclass named Source Text Module Record. Other specifications and implementations may define additional Module Record subclasses corresponding to alternative module definition facilities that they defined.</p>
@@ -977,7 +977,7 @@ contributors: Nicolò Ribaudo
         </emu-clause>
       </emu-clause>
 
-      <emu-clause id="sec-cyclic-module-records" number="5">
+      <emu-clause id="sec-cyclic-module-records" number="6">
         <h1>Cyclic Module Records</h1>
 
         <p>A <dfn id="cyclic-module-record" variants="Cyclic Module Records">Cyclic Module Record</dfn> is used to represent information about a module that can participate in dependency cycles with other modules that are subclasses of the Cyclic Module Record type. Module Records that are not subclasses of the Cyclic Module Record type must not participate in dependency cycles with Source Text Module Records.</p>
@@ -1025,217 +1025,221 @@ contributors: Nicolò Ribaudo
           </table>
         </emu-table>
 
-        <emu-clause id="sec-LoadRequestedModules" type="concrete method">
-          <h1>
-            LoadRequestedModules (
-              optional _hostDefined_: anything,
-            ): a Promise
-          </h1>
-          <dl class="header">
-            <dt>for</dt>
-            <dd>a Cyclic Module Record _module_</dd>
-          </dl>
+        <emu-clause id="sec-cyclic-module-record-module-record-methods">
+          <h1>Implementation of Module Record Abstract Methods</h1>
 
-          <emu-clause id="sec-InnerModuleLoading" type="abstract operation">
+          <emu-clause id="sec-LoadRequestedModules" type="concrete method">
             <h1>
-              InnerModuleLoading (
-                _state_: a GraphLoadingState Record,
-                _module_: a Module Record,
-              ): ~unused~
+              LoadRequestedModules (
+                optional _hostDefined_: anything,
+              ): a Promise
             </h1>
             <dl class="header">
+              <dt>for</dt>
+              <dd>a Cyclic Module Record _module_</dd>
             </dl>
 
-            <emu-note>
-              <ins>There is no special handling for ModuleRequests whose [[Phase]] is ~defer~: any error from loading or parsing the corresponding modules will make InnerModuleLoading fail.</ins>
-            </emu-note>
+            <emu-clause id="sec-InnerModuleLoading" type="abstract operation">
+              <h1>
+                InnerModuleLoading (
+                  _state_: a GraphLoadingState Record,
+                  _module_: a Module Record,
+                ): ~unused~
+              </h1>
+              <dl class="header">
+              </dl>
+
+              <emu-note>
+                <ins>There is no special handling for ModuleRequests whose [[Phase]] is ~defer~: any error from loading or parsing the corresponding modules will make InnerModuleLoading fail.</ins>
+              </emu-note>
+            </emu-clause>
           </emu-clause>
-        </emu-clause>
 
-        <emu-clause id="sec-moduledeclarationlinking" type="concrete method" oldids="sec-moduledeclarationinstantiation">
-          <h1>Link ( ): either a normal completion containing ~unused~ or a throw completion</h1>
-          <dl class="header">
-            <dt>for</dt>
-            <dd>a Cyclic Module Record _module_</dd>
-          </dl>
-
-          <emu-clause id="sec-InnerModuleLinking" type="abstract operation" oldids="sec-innermoduleinstantiation">
-            <h1>
-              InnerModuleLinking (
-                _module_: a Module Record,
-                _stack_: a List of Cyclic Module Records,
-                _index_: a non-negative integer,
-              ): either a normal completion containing a non-negative integer or a throw completion
-            </h1>
+          <emu-clause id="sec-moduledeclarationlinking" type="concrete method" oldids="sec-moduledeclarationinstantiation">
+            <h1>Link ( ): either a normal completion containing ~unused~ or a throw completion</h1>
             <dl class="header">
+              <dt>for</dt>
+              <dd>a Cyclic Module Record _module_</dd>
             </dl>
 
-            <emu-note>
-              <ins>There is no special handling for ModuleRequests whose [[Phase]] is ~defer~: any error from linking the corresponding modules will make InnerModuleLinking fail.</ins>
-            </emu-note>
+            <emu-clause id="sec-InnerModuleLinking" type="abstract operation" oldids="sec-innermoduleinstantiation">
+              <h1>
+                InnerModuleLinking (
+                  _module_: a Module Record,
+                  _stack_: a List of Cyclic Module Records,
+                  _index_: a non-negative integer,
+                ): either a normal completion containing a non-negative integer or a throw completion
+              </h1>
+              <dl class="header">
+              </dl>
+
+              <emu-note>
+                <ins>There is no special handling for ModuleRequests whose [[Phase]] is ~defer~: any error from linking the corresponding modules will make InnerModuleLinking fail.</ins>
+              </emu-note>
+            </emu-clause>
           </emu-clause>
-        </emu-clause>
 
-        <emu-clause id="sec-moduleevaluation" type="concrete method">
-          <h1>Evaluate ( ): a Promise</h1>
-          <dl class="header">
-            <dt>for</dt>
-            <dd>a Cyclic Module Record _module_</dd>
-
-            <dt>description</dt>
-            <dd>Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
-          </dl>
-
-          <emu-alg>
-            1. <del>Assert: This call to Evaluate is not happening at the same time as another call to Evaluate within the surrounding agent.</del>
-            1. <ins>Assert: None of _module_ or any of its recursive dependencies have [[Status]] set to ~linking~, ~unlinked~, or ~new~.</ins>
-            1. <ins>Assert: If this call to Evaluate is happening at the same time as another call to Evaluate within the surrounding agent, ReadyForSyncExecution(_module_) is *true*.</ins>
-            1. Assert: _module_.[[Status]] is one of ~linked~, ~evaluating-async~, or ~evaluated~.
-            1. If _module_.[[Status]] is either ~evaluating-async~ or ~evaluated~, then
-              1. If _module_.[[CycleRoot]] is not ~empty~, then
-                1. Set _module_ to _module_.[[CycleRoot]].
-              1. Else,
-                1. Assert: _module_.[[Status]] is ~evaluated~ and _module_.[[EvaluationError]] is a throw completion.
-            1. If _module_.[[TopLevelCapability]] is not ~empty~, then
-              1. Return _module_.[[TopLevelCapability]].[[Promise]].
-            1. Let _stack_ be a new empty List.
-            1. Let _promiseCapability_ be ! NewPromiseCapability(%Promise%).
-            1. Set _module_.[[TopLevelCapability]] to _promiseCapability_.
-            1. Let _result_ be Completion(InnerModuleEvaluation(_module_, _stack_, 0)).
-            1. If _result_ is an abrupt completion, then
-              1. For each Cyclic Module Record _requiredModule_ of _stack_, do
-                1. Assert: _requiredModule_.[[Status]] is ~evaluating~.
-                1. Set _requiredModule_.[[Status]] to ~evaluated~.
-                1. Set _requiredModule_.[[EvaluationError]] to _result_.
-              1. Assert: _module_.[[Status]] is ~evaluated~.
-              1. Assert: _module_.[[EvaluationError]] and _result_ are the same Completion Record.
-              1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _result_.[[Value]] »).
-            1. Else,
-              1. Assert: _module_.[[Status]] is either ~evaluating-async~ or ~evaluated~.
-              1. Assert: _module_.[[EvaluationError]] is ~empty~.
-              1. If _module_.[[Status]] is ~evaluated~, then
-                1. Assert: _module_.[[AsyncEvaluationOrder]] is either ~unset~ or ~done~.
-                1. NOTE: _module_.[[AsyncEvaluationOrder]] is ~done~ if and only if _module_ had already been evaluated and that evaluation was asynchronous.
-                1. Perform ! Call(_promiseCapability_.[[Resolve]], *undefined*, « *undefined* »).
-              1. Assert: _stack_ is empty.
-            1. Return _promiseCapability_.[[Promise]].
-          </emu-alg>
-
-          <emu-clause id="sec-innermoduleevaluation" type="abstract operation">
-            <h1>
-              InnerModuleEvaluation (
-                _module_: a Module Record,
-                _stack_: a List of Cyclic Module Records,
-                _index_: a non-negative integer,
-              ): either a normal completion containing a non-negative integer or a throw completion
-            </h1>
+          <emu-clause id="sec-moduleevaluation" type="concrete method">
+            <h1>Evaluate ( ): a Promise</h1>
             <dl class="header">
+              <dt>for</dt>
+              <dd>a Cyclic Module Record _module_</dd>
+
               <dt>description</dt>
-              <dd>It is used by Evaluate to perform the actual evaluation process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as _module_'s [[DFSAncestorIndex]] field, are used the same way as in InnerModuleLinking.</dd>
+              <dd>Evaluate transitions this module's [[Status]] from ~linked~ to either ~evaluating-async~ or ~evaluated~. The first time it is called on a module in a given strongly connected component, Evaluate creates and returns a Promise which resolves when the module has finished evaluating. This Promise is stored in the [[TopLevelCapability]] field of the [[CycleRoot]] for the component. Future invocations of Evaluate on any module in the component return the same Promise. (Most of the work is done by the auxiliary function InnerModuleEvaluation.)</dd>
             </dl>
 
             <emu-alg>
-              1. If _module_ is not a Cyclic Module Record, then
-                1. Perform ? EvaluateModuleSync(_module_).
-                1. Return _index_.
+              1. <del>Assert: This call to Evaluate is not happening at the same time as another call to Evaluate within the surrounding agent.</del>
+              1. <ins>Assert: None of _module_ or any of its recursive dependencies have [[Status]] set to ~linking~, ~unlinked~, or ~new~.</ins>
+              1. <ins>Assert: If this call to Evaluate is happening at the same time as another call to Evaluate within the surrounding agent, ReadyForSyncExecution(_module_) is *true*.</ins>
+              1. Assert: _module_.[[Status]] is one of ~linked~, ~evaluating-async~, or ~evaluated~.
               1. If _module_.[[Status]] is either ~evaluating-async~ or ~evaluated~, then
-                1. If _module_.[[EvaluationError]] is ~empty~, return _index_.
-                1. Return ? _module_.[[EvaluationError]].
-              1. If _module_.[[Status]] is ~evaluating~, return _index_.
-              1. Assert: _module_.[[Status]] is ~linked~.
-              1. Set _module_.[[Status]] to ~evaluating~.
-              1. Let _moduleIndex_ be _index_.
-              1. Set _module_.[[DFSAncestorIndex]] to _index_.
-              1. Set _module_.[[PendingAsyncDependencies]] to 0.
-              1. Set _index_ to _index_ + 1.
-              1. <ins>Let _evaluationList_ be a new empty List.</ins>
-              1. <ins>For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do</ins>
-                1. <ins>Let _requiredModule_ be GetImportedModule(_module_, _request_).</ins>
-                1. <ins>If _request_.[[Phase]] is ~defer~, then</ins>
-                  1. <ins>Let _additionalModules_ be GatherAsynchronousTransitiveDependencies(_requiredModule_).</ins>
-                  1. <ins>For each Module Record _additionalModule_ of _additionalModules_, do</ins>
-                    1. <ins>If _evaluationList_ does not contain _additionalModule_, then</ins>
-                      1. <ins>Append _additionalModule_ to _evaluationList_.</ins>
-                1. <ins>Else if _evaluationList_ does not contain _requiredModule_, then</ins>
-                  1. <ins>Append _requiredModule_ to _evaluationList_.</ins>
-              1. Append _module_ to _stack_.
-              1. <del>For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do</del>
-                1. <del>Let _requiredModule_ be GetImportedModule(_module_, _request_).</del>
-              1. <ins>For each Module Record _requiredModule_ of _evaluationList_, do</ins>
-                1. Set _index_ to ? InnerModuleEvaluation(_requiredModule_, _stack_, _index_).
-                1. If _requiredModule_ is a Cyclic Module Record, then
-                  1. Assert: _requiredModule_.[[Status]] is one of ~evaluating~, ~evaluating-async~, or ~evaluated~.
-                  1. Assert: _requiredModule_.[[Status]] is ~evaluating~ if and only if _stack_ contains _requiredModule_.
-                  1. If _requiredModule_.[[Status]] is ~evaluating~, then
-                    1. Set _module_.[[DFSAncestorIndex]] to min(_module_.[[DFSAncestorIndex]], _requiredModule_.[[DFSAncestorIndex]]).
-                  1. Else,
-                    1. Set _requiredModule_ to _requiredModule_.[[CycleRoot]].
-                    1. Assert: _requiredModule_.[[Status]] is either ~evaluating-async~ or ~evaluated~.
-                    1. If _requiredModule_.[[EvaluationError]] is not ~empty~, return ? _requiredModule_.[[EvaluationError]].
-                  1. If _requiredModule_.[[AsyncEvaluationOrder]] is an integer, then
-                    1. Set _module_.[[PendingAsyncDependencies]] to _module_.[[PendingAsyncDependencies]] + 1.
-                    1. Append _module_ to _requiredModule_.[[AsyncParentModules]].
-              1. If _module_.[[HasTLA]] is *true* or _module_.[[PendingAsyncDependencies]] > 0, then
-                1. Assert: _module_.[[AsyncEvaluationOrder]] is ~unset~.
-                1. Set _module_.[[AsyncEvaluationOrder]] to IncrementModuleAsyncEvaluationCount().
-                1. If _module_.[[PendingAsyncDependencies]] = 0, perform ExecuteAsyncModule(_module_).
+                1. If _module_.[[CycleRoot]] is not ~empty~, then
+                  1. Set _module_ to _module_.[[CycleRoot]].
+                1. Else,
+                  1. Assert: _module_.[[Status]] is ~evaluated~ and _module_.[[EvaluationError]] is a throw completion.
+              1. If _module_.[[TopLevelCapability]] is not ~empty~, then
+                1. Return _module_.[[TopLevelCapability]].[[Promise]].
+              1. Let _stack_ be a new empty List.
+              1. Let _promiseCapability_ be ! NewPromiseCapability(%Promise%).
+              1. Set _module_.[[TopLevelCapability]] to _promiseCapability_.
+              1. Let _result_ be Completion(InnerModuleEvaluation(_module_, _stack_, 0)).
+              1. If _result_ is an abrupt completion, then
+                1. For each Cyclic Module Record _requiredModule_ of _stack_, do
+                  1. Assert: _requiredModule_.[[Status]] is ~evaluating~.
+                  1. Set _requiredModule_.[[Status]] to ~evaluated~.
+                  1. Set _requiredModule_.[[EvaluationError]] to _result_.
+                1. Assert: _module_.[[Status]] is ~evaluated~.
+                1. Assert: _module_.[[EvaluationError]] and _result_ are the same Completion Record.
+                1. Perform ! Call(_promiseCapability_.[[Reject]], *undefined*, « _result_.[[Value]] »).
               1. Else,
-                1. Perform ? <emu-meta effects="user-code">_module_.ExecuteModule()</emu-meta>.
-              1. Assert: _module_ occurs exactly once in _stack_.
-              1. Assert: _module_.[[DFSAncestorIndex]] ≤ _moduleIndex_.
-              1. If _module_.[[DFSAncestorIndex]] = _moduleIndex_, then
-                1. Let _done_ be *false*.
-                1. Repeat, while _done_ is *false*,
-                  1. Let _requiredModule_ be the last element of _stack_.
-                  1. Remove the last element of _stack_.
-                  1. Assert: _requiredModule_ is a Cyclic Module Record.
-                  1. Assert: _requiredModule_.[[AsyncEvaluationOrder]] is either an integer or ~unset~.
-                  1. If _requiredModule_.[[AsyncEvaluationOrder]] is ~unset~, set _requiredModule_.[[Status]] to ~evaluated~.
-                  1. Else, set _requiredModule_.[[Status]] to ~evaluating-async~.
-                  1. If _requiredModule_ and _module_ are the same Module Record, set _done_ to *true*.
-                  1. Set _requiredModule_.[[CycleRoot]] to _module_.
-              1. Return _index_.
+                1. Assert: _module_.[[Status]] is either ~evaluating-async~ or ~evaluated~.
+                1. Assert: _module_.[[EvaluationError]] is ~empty~.
+                1. If _module_.[[Status]] is ~evaluated~, then
+                  1. Assert: _module_.[[AsyncEvaluationOrder]] is either ~unset~ or ~done~.
+                  1. NOTE: _module_.[[AsyncEvaluationOrder]] is ~done~ if and only if _module_ had already been evaluated and that evaluation was asynchronous.
+                  1. Perform ! Call(_promiseCapability_.[[Resolve]], *undefined*, « *undefined* »).
+                1. Assert: _stack_ is empty.
+              1. Return _promiseCapability_.[[Promise]].
             </emu-alg>
-            <emu-note>
-              <p>A module is ~evaluating~ while it is being traversed by InnerModuleEvaluation. A module is ~evaluated~ on execution completion or ~evaluating-async~ during execution if its [[HasTLA]] field is *true* or if it has asynchronous dependencies.</p>
-            </emu-note>
-            <emu-note>
-              <p>Any modules depending on a module of an asynchronous cycle when that cycle is not ~evaluating~ will instead depend on the execution of the root of the cycle via [[CycleRoot]]. This ensures that the cycle state can be treated as a single strongly connected component through its root module state.</p>
-            </emu-note>
-          </emu-clause>
 
-          <emu-clause id="sec-GatherAsynchronousTransitiveDependencies" type="abstract operation">
-            <h1>
-              <ins>GatherAsynchronousTransitiveDependencies (
-                _module_: a Module Record,
-                optional _seen_: a List of Module Records,
-              ): a List of Module Records</ins>
-            </h1>
-            <dl class="header">
-              <dt>description</dt>
-              <dd>It collects the direct post-order list of asynchronous unexecuted transitive dependencies, stopping the depth-first search for a branch when an asynchronous dependency or a module already visited by InnerModuleEvaluation is found.</dd>
-            </dl>
+            <emu-clause id="sec-innermoduleevaluation" type="abstract operation">
+              <h1>
+                InnerModuleEvaluation (
+                  _module_: a Module Record,
+                  _stack_: a List of Cyclic Module Records,
+                  _index_: a non-negative integer,
+                ): either a normal completion containing a non-negative integer or a throw completion
+              </h1>
+              <dl class="header">
+                <dt>description</dt>
+                <dd>It is used by Evaluate to perform the actual evaluation process for _module_, as well as recursively on all other modules in the dependency graph. The _stack_ and _index_ parameters, as well as _module_'s [[DFSAncestorIndex]] field, are used the same way as in InnerModuleLinking.</dd>
+              </dl>
 
-            <emu-alg>
-              1. If _seen_ is not present, set _seen_ to a new empty List.
-              1. Let _result_ be a new empty List.
-              1. If _seen_ contains _module_, return _result_.
-              1. Append _module_ to _seen_.
-              1. If _module_ is not a Cyclic Module Record, return _result_.
-              1. If IsModuleSCCEvaluated(_module_) is *true* and either _module_.[[HasTLA]] is *false* or _module_.[[EvaluationError]] is ~empty~, return _result_.
-              1. If _module_.[[Status]] is not ~linked~ or _module_.[[HasTLA]] is *true*, then
-                1. Append _module_ to _result_.
+              <emu-alg>
+                1. If _module_ is not a Cyclic Module Record, then
+                  1. Perform ? EvaluateModuleSync(_module_).
+                  1. Return _index_.
+                1. If _module_.[[Status]] is either ~evaluating-async~ or ~evaluated~, then
+                  1. If _module_.[[EvaluationError]] is ~empty~, return _index_.
+                  1. Return ? _module_.[[EvaluationError]].
+                1. If _module_.[[Status]] is ~evaluating~, return _index_.
+                1. Assert: _module_.[[Status]] is ~linked~.
+                1. Set _module_.[[Status]] to ~evaluating~.
+                1. Let _moduleIndex_ be _index_.
+                1. Set _module_.[[DFSAncestorIndex]] to _index_.
+                1. Set _module_.[[PendingAsyncDependencies]] to 0.
+                1. Set _index_ to _index_ + 1.
+                1. <ins>Let _evaluationList_ be a new empty List.</ins>
+                1. <ins>For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do</ins>
+                  1. <ins>Let _requiredModule_ be GetImportedModule(_module_, _request_).</ins>
+                  1. <ins>If _request_.[[Phase]] is ~defer~, then</ins>
+                    1. <ins>Let _additionalModules_ be GatherAsynchronousTransitiveDependencies(_requiredModule_).</ins>
+                    1. <ins>For each Module Record _additionalModule_ of _additionalModules_, do</ins>
+                      1. <ins>If _evaluationList_ does not contain _additionalModule_, then</ins>
+                        1. <ins>Append _additionalModule_ to _evaluationList_.</ins>
+                  1. <ins>Else if _evaluationList_ does not contain _requiredModule_, then</ins>
+                    1. <ins>Append _requiredModule_ to _evaluationList_.</ins>
+                1. Append _module_ to _stack_.
+                1. <del>For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do</del>
+                  1. <del>Let _requiredModule_ be GetImportedModule(_module_, _request_).</del>
+                1. <ins>For each Module Record _requiredModule_ of _evaluationList_, do</ins>
+                  1. Set _index_ to ? InnerModuleEvaluation(_requiredModule_, _stack_, _index_).
+                  1. If _requiredModule_ is a Cyclic Module Record, then
+                    1. Assert: _requiredModule_.[[Status]] is one of ~evaluating~, ~evaluating-async~, or ~evaluated~.
+                    1. Assert: _requiredModule_.[[Status]] is ~evaluating~ if and only if _stack_ contains _requiredModule_.
+                    1. If _requiredModule_.[[Status]] is ~evaluating~, then
+                      1. Set _module_.[[DFSAncestorIndex]] to min(_module_.[[DFSAncestorIndex]], _requiredModule_.[[DFSAncestorIndex]]).
+                    1. Else,
+                      1. Set _requiredModule_ to _requiredModule_.[[CycleRoot]].
+                      1. Assert: _requiredModule_.[[Status]] is either ~evaluating-async~ or ~evaluated~.
+                      1. If _requiredModule_.[[EvaluationError]] is not ~empty~, return ? _requiredModule_.[[EvaluationError]].
+                    1. If _requiredModule_.[[AsyncEvaluationOrder]] is an integer, then
+                      1. Set _module_.[[PendingAsyncDependencies]] to _module_.[[PendingAsyncDependencies]] + 1.
+                      1. Append _module_ to _requiredModule_.[[AsyncParentModules]].
+                1. If _module_.[[HasTLA]] is *true* or _module_.[[PendingAsyncDependencies]] > 0, then
+                  1. Assert: _module_.[[AsyncEvaluationOrder]] is ~unset~.
+                  1. Set _module_.[[AsyncEvaluationOrder]] to IncrementModuleAsyncEvaluationCount().
+                  1. If _module_.[[PendingAsyncDependencies]] = 0, perform ExecuteAsyncModule(_module_).
+                1. Else,
+                  1. Perform ? <emu-meta effects="user-code">_module_.ExecuteModule()</emu-meta>.
+                1. Assert: _module_ occurs exactly once in _stack_.
+                1. Assert: _module_.[[DFSAncestorIndex]] ≤ _moduleIndex_.
+                1. If _module_.[[DFSAncestorIndex]] = _moduleIndex_, then
+                  1. Let _done_ be *false*.
+                  1. Repeat, while _done_ is *false*,
+                    1. Let _requiredModule_ be the last element of _stack_.
+                    1. Remove the last element of _stack_.
+                    1. Assert: _requiredModule_ is a Cyclic Module Record.
+                    1. Assert: _requiredModule_.[[AsyncEvaluationOrder]] is either an integer or ~unset~.
+                    1. If _requiredModule_.[[AsyncEvaluationOrder]] is ~unset~, set _requiredModule_.[[Status]] to ~evaluated~.
+                    1. Else, set _requiredModule_.[[Status]] to ~evaluating-async~.
+                    1. If _requiredModule_ and _module_ are the same Module Record, set _done_ to *true*.
+                    1. Set _requiredModule_.[[CycleRoot]] to _module_.
+                1. Return _index_.
+              </emu-alg>
+              <emu-note>
+                <p>A module is ~evaluating~ while it is being traversed by InnerModuleEvaluation. A module is ~evaluated~ on execution completion or ~evaluating-async~ during execution if its [[HasTLA]] field is *true* or if it has asynchronous dependencies.</p>
+              </emu-note>
+              <emu-note>
+                <p>Any modules depending on a module of an asynchronous cycle when that cycle is not ~evaluating~ will instead depend on the execution of the root of the cycle via [[CycleRoot]]. This ensures that the cycle state can be treated as a single strongly connected component through its root module state.</p>
+              </emu-note>
+            </emu-clause>
+
+            <emu-clause id="sec-GatherAsynchronousTransitiveDependencies" type="abstract operation">
+              <h1>
+                <ins>GatherAsynchronousTransitiveDependencies (
+                  _module_: a Module Record,
+                  optional _seen_: a List of Module Records,
+                ): a List of Module Records</ins>
+              </h1>
+              <dl class="header">
+                <dt>description</dt>
+                <dd>It collects the direct post-order list of asynchronous unexecuted transitive dependencies, stopping the depth-first search for a branch when an asynchronous dependency or a module already visited by InnerModuleEvaluation is found.</dd>
+              </dl>
+
+              <emu-alg>
+                1. If _seen_ is not present, set _seen_ to a new empty List.
+                1. Let _result_ be a new empty List.
+                1. If _seen_ contains _module_, return _result_.
+                1. Append _module_ to _seen_.
+                1. If _module_ is not a Cyclic Module Record, return _result_.
+                1. If IsModuleSCCEvaluated(_module_) is *true* and either _module_.[[HasTLA]] is *false* or _module_.[[EvaluationError]] is ~empty~, return _result_.
+                1. If _module_.[[Status]] is not ~linked~ or _module_.[[HasTLA]] is *true*, then
+                  1. Append _module_ to _result_.
+                  1. Return _result_.
+                1. For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do
+                  1. Let _requiredModule_ be GetImportedModule(_module_, _request_).
+                  1. Let _additionalModules_ be GatherAsynchronousTransitiveDependencies(_requiredModule_, _seen_).
+                  1. For each Module Record _m_ of _additionalModules_, do
+                    1. If _result_ does not contain _m_, append _m_ to _result_.
                 1. Return _result_.
-              1. For each ModuleRequest Record _request_ of _module_.[[RequestedModules]], do
-                1. Let _requiredModule_ be GetImportedModule(_module_, _request_).
-                1. Let _additionalModules_ be GatherAsynchronousTransitiveDependencies(_requiredModule_, _seen_).
-                1. For each Module Record _m_ of _additionalModules_, do
-                  1. If _result_ does not contain _m_, append _m_ to _result_.
-              1. Return _result_.
-            </emu-alg>
-            <emu-note>
-              <p>The search only continues through modules whose [[Status]] is ~linked~. Any other module has already been visited by InnerModuleEvaluation, and collecting it makes InnerModuleEvaluation handle it exactly as a non-deferred import: if it is ~evaluating~ it is on the stack, so the importer joins its strongly connected component, and otherwise the importer depends on its [[CycleRoot]]. A module whose [[HasTLA]] is *true* and whose evaluation already failed is also collected, so that the error is reported to the importer as if it happened during this evaluation.</p>
-            </emu-note>
+              </emu-alg>
+              <emu-note>
+                <p>The search only continues through modules whose [[Status]] is ~linked~. Any other module has already been visited by InnerModuleEvaluation, and collecting it makes InnerModuleEvaluation handle it exactly as a non-deferred import: if it is ~evaluating~ it is on the stack, so the importer joins its strongly connected component, and otherwise the importer depends on its [[CycleRoot]]. A module whose [[HasTLA]] is *true* and whose evaluation already failed is also collected, so that the error is reported to the importer as if it happened during this evaluation.</p>
+              </emu-note>
+            </emu-clause>
           </emu-clause>
         </emu-clause>
 
@@ -2098,139 +2102,147 @@ contributors: Nicolò Ribaudo
           </emu-note>
         </emu-clause>
 
-        <emu-clause id="sec-source-text-module-record-initialize-environment" type="concrete method">
-          <h1>InitializeEnvironment ( ): either a normal completion containing ~unused~ or a throw completion</h1>
-          <dl class="header">
-            <dt>for</dt>
-            <dd>a Source Text Module Record _module_</dd>
-          </dl>
+        <emu-clause id="sec-source-text-module-record-module-record-methods">
+          <h1>Implementation of Module Record Abstract Methods</h1>
 
-          <emu-alg>
-            1. For each ExportEntry Record _exportEntry_ of _module_.[[IndirectExportEntries]], do
-              1. Let _resolution_ be _module_.ResolveExport(_exportEntry_.[[ExportName]]).
-              1. If _resolution_ is either *null* or ~ambiguous~, throw a *SyntaxError* exception.
-              1. Assert: _resolution_ is a ResolvedBinding Record.
-            1. Assert: All named exports from _module_ are resolvable.
-            1. Let _realm_ be _module_.[[Realm]].
-            1. Assert: _realm_ is not *undefined*.
-            1. Let _envRecord_ be NewModuleEnvironment(_realm_.[[GlobalEnv]]).
-            1. Set _module_.[[Environment]] to _envRecord_.
-            1. For each ImportEntry Record _importEntry_ of _module_.[[ImportEntries]], do
-              1. Let _importedModule_ be GetImportedModule(_module_, _importEntry_.[[ModuleRequest]]).
-              1. If _importEntry_.[[ImportName]] is ~namespace~, then
-                1. Let _namespace_ be GetModuleNamespace(_importedModule_, <ins>_importEntry_.[[ModuleRequest]].[[Phase]]</ins>).
-                1. Perform ! _envRecord_.CreateImmutableBinding(_importEntry_.[[LocalName]], *true*).
-                1. Perform ! _envRecord_.InitializeBinding(_importEntry_.[[LocalName]], _namespace_).
-              1. Else,
-                1. Let _resolution_ be _importedModule_.ResolveExport(_importEntry_.[[ImportName]]).
+          <emu-clause id="sec-resolveexport" type="concrete method" number="2">
+            <h1>
+              ResolveExport (
+                _exportName_: a String,
+                optional _resolveSet_: a List of Records with fields [[Module]] (a Module Record) and [[ExportName]] (a String),
+              ): a ResolvedBinding Record, *null*, or ~ambiguous~
+            </h1>
+            <dl class="header">
+              <dt>for</dt>
+              <dd>a Source Text Module Record _module_</dd>
+
+              <dt>description</dt>
+              <dd>
+                <p>ResolveExport attempts to resolve an imported binding to the actual defining module and local binding name. The defining module may be the module represented by the Module Record this method was invoked on or some other module that is imported by that module. The parameter _resolveSet_ is used to detect unresolved circular import/export paths. If a pair consisting of specific Module Record and _exportName_ is reached that is already in _resolveSet_, an import circularity has been encountered. Before recursively calling ResolveExport, a pair consisting of _module_ and _exportName_ is added to _resolveSet_.</p>
+                <p>If a defining module is found, a ResolvedBinding Record { [[Module]], [[BindingName]] } is returned. This record identifies the resolved binding of the originally requested export, unless this is the export of a namespace with no local binding. In this case, [[BindingName]] will be set to ~namespace~ <ins>or ~deferred-namespace~</ins>. If no definition was found or the request is found to be circular, *null* is returned. If the request is found to be ambiguous, ~ambiguous~ is returned.</p>
+              </dd>
+            </dl>
+
+            <emu-alg>
+              1. Assert: _module_.[[Status]] is not ~new~.
+              1. If _resolveSet_ is not present, set _resolveSet_ to a new empty List.
+              1. For each Record { [[Module]], [[ExportName]] } _record_ of _resolveSet_, do
+                1. If _module_ and _record_.[[Module]] are the same Module Record and _exportName_ is _record_.[[ExportName]], then
+                  1. Assert: This is a circular import request.
+                  1. Return *null*.
+              1. Append the Record { [[Module]]: _module_, [[ExportName]]: _exportName_ } to _resolveSet_.
+              1. For each ExportEntry Record _exportEntry_ of _module_.[[LocalExportEntries]], do
+                1. If _exportEntry_.[[ExportName]] is _exportName_, then
+                  1. Assert: _module_ provides the direct binding for this export.
+                  1. Return ResolvedBinding Record { [[Module]]: _module_, [[BindingName]]: _exportEntry_.[[LocalName]] }.
+              1. For each ExportEntry Record _exportEntry_ of _module_.[[IndirectExportEntries]], do
+                1. If _exportEntry_.[[ExportName]] is _exportName_, then
+                  1. Assert: _exportEntry_.[[ModuleRequest]] is not *null*.
+                  1. Let _importedModule_ be GetImportedModule(_module_, _exportEntry_.[[ModuleRequest]]).
+                  1. If _exportEntry_.[[ImportName]] is ~namespace~, then
+                    1. Assert: _module_ does not provide the direct binding for this export.
+                    1. <ins>If _exportEntry_.[[ModuleRequest]].[[Phase]] is ~defer~, then</ins>
+                      1. <ins>Return ResolvedBinding Record { [[Module]]: _importedModule_, [[BindingName]]: ~deferred-namespace~ }.</ins>
+                    1. <ins>Else,</ins>
+                      1. <ins>Assert: _exportEntry_.[[ModuleRequest]].[[Phase]] is ~evaluation~.</ins>
+                      1. Return ResolvedBinding Record { [[Module]]: _importedModule_, [[BindingName]]: ~namespace~ }.
+                  1. Else,
+                    1. Assert: _module_ imports a specific binding for this export.
+                    1. Assert: _exportEntry_.[[ImportName]] is a String.
+                    1. Return _importedModule_.ResolveExport(_exportEntry_.[[ImportName]], _resolveSet_).
+              1. If _exportName_ is *"default"*, then
+                1. Assert: A `default` export was not explicitly defined by this module.
+                1. Return *null*.
+                1. NOTE: A `default` export cannot be provided by an `export * from "mod"` declaration.
+              1. Let _starResolution_ be *null*.
+              1. For each ExportEntry Record _exportEntry_ of _module_.[[StarExportEntries]], do
+                1. Assert: _exportEntry_.[[ModuleRequest]] is not *null*.
+                1. Let _importedModule_ be GetImportedModule(_module_, _exportEntry_.[[ModuleRequest]]).
+                1. Let _resolution_ be _importedModule_.ResolveExport(_exportName_, _resolveSet_).
+                1. If _resolution_ is ~ambiguous~, return ~ambiguous~.
+                1. If _resolution_ is not *null*, then
+                  1. Assert: _resolution_ is a ResolvedBinding Record.
+                  1. If _starResolution_ is *null*, then
+                    1. Set _starResolution_ to _resolution_.
+                  1. [id="step-resolveexport-conflict"] Else,
+                    1. Assert: There is more than one `*` export that includes the requested name.
+                    1. If _resolution_.[[Module]] and _starResolution_.[[Module]] are not the same Module Record, return ~ambiguous~.
+                    1. If _resolution_.[[BindingName]] is not _starResolution_.[[BindingName]], return ~ambiguous~.
+              1. Return _starResolution_.
+            </emu-alg>
+          </emu-clause>
+        </emu-clause>
+
+        <emu-clause id="sec-source-text-module-record-cyclic-module-record-methods">
+          <h1>Implementation of Cyclic Module Record Abstract Methods</h1>
+
+          <emu-clause id="sec-source-text-module-record-initialize-environment" type="concrete method">
+            <h1>InitializeEnvironment ( ): either a normal completion containing ~unused~ or a throw completion</h1>
+            <dl class="header">
+              <dt>for</dt>
+              <dd>a Source Text Module Record _module_</dd>
+            </dl>
+
+            <emu-alg>
+              1. For each ExportEntry Record _exportEntry_ of _module_.[[IndirectExportEntries]], do
+                1. Let _resolution_ be _module_.ResolveExport(_exportEntry_.[[ExportName]]).
                 1. If _resolution_ is either *null* or ~ambiguous~, throw a *SyntaxError* exception.
-                1. If _resolution_.[[BindingName]] is <ins>either</ins> ~namespace~ <ins>or ~deferred-namespace~</ins>, then
-                  1. <ins>If _resolution_.[[BindingName]] is ~namespace~, let _phase_ be ~evaluation~; else let _phase_ be ~defer~.</ins>
-                  1. Let _namespace_ be GetModuleNamespace(_resolution_.[[Module]], <ins>_phase_</ins>).
+                1. Assert: _resolution_ is a ResolvedBinding Record.
+              1. Assert: All named exports from _module_ are resolvable.
+              1. Let _realm_ be _module_.[[Realm]].
+              1. Assert: _realm_ is not *undefined*.
+              1. Let _envRecord_ be NewModuleEnvironment(_realm_.[[GlobalEnv]]).
+              1. Set _module_.[[Environment]] to _envRecord_.
+              1. For each ImportEntry Record _importEntry_ of _module_.[[ImportEntries]], do
+                1. Let _importedModule_ be GetImportedModule(_module_, _importEntry_.[[ModuleRequest]]).
+                1. If _importEntry_.[[ImportName]] is ~namespace~, then
+                  1. Let _namespace_ be GetModuleNamespace(_importedModule_, <ins>_importEntry_.[[ModuleRequest]].[[Phase]]</ins>).
                   1. Perform ! _envRecord_.CreateImmutableBinding(_importEntry_.[[LocalName]], *true*).
                   1. Perform ! _envRecord_.InitializeBinding(_importEntry_.[[LocalName]], _namespace_).
                 1. Else,
-                  1. Perform CreateImportBinding(_envRecord_, _importEntry_.[[LocalName]], _resolution_.[[Module]], _resolution_.[[BindingName]]).
-            1. Let _moduleContext_ be a new ECMAScript code execution context.
-            1. Set the Function of _moduleContext_ to *null*.
-            1. Assert: _module_.[[Realm]] is not *undefined*.
-            1. Set the Realm of _moduleContext_ to _module_.[[Realm]].
-            1. Set the ScriptOrModule of _moduleContext_ to _module_.
-            1. Set the VariableEnvironment of _moduleContext_ to _module_.[[Environment]].
-            1. Set the LexicalEnvironment of _moduleContext_ to _module_.[[Environment]].
-            1. Set the PrivateEnvironment of _moduleContext_ to *null*.
-            1. Set _module_.[[Context]] to _moduleContext_.
-            1. Push _moduleContext_ onto the execution context stack; _moduleContext_ is now the running execution context.
-            1. Let _code_ be _module_.[[ECMAScriptCode]].
-            1. Let _variableDecls_ be the VarScopedDeclarations of _code_.
-            1. Let _declaredVariableNames_ be a new empty List.
-            1. For each element _variableDecl_ of _variableDecls_, do
-              1. For each element _name_ of the BoundNames of _variableDecl_, do
-                1. If _declaredVariableNames_ does not contain _name_, then
-                  1. Perform ! _envRecord_.CreateMutableBinding(_name_, *false*).
-                  1. Perform ! _envRecord_.InitializeBinding(_name_, *undefined*).
-                  1. Append _name_ to _declaredVariableNames_.
-            1. Let _lexicalDecls_ be the LexicallyScopedDeclarations of _code_.
-            1. Let _privateEnv_ be *null*.
-            1. For each element _lexicalDecl_ of _lexicalDecls_, do
-              1. For each element _name_ of the BoundNames of _lexicalDecl_, do
-                1. If IsConstantDeclaration of _lexicalDecl_ is *true*, then
-                  1. Perform ! _envRecord_.CreateImmutableBinding(_name_, *true*).
-                1. Else,
-                  1. Perform ! _envRecord_.CreateMutableBinding(_name_, *false*).
-                1. If _lexicalDecl_ is either a |FunctionDeclaration|, a |GeneratorDeclaration|, an |AsyncFunctionDeclaration|, or an |AsyncGeneratorDeclaration|, then
-                  1. Let _funcObj_ be InstantiateFunctionDeclaration of _lexicalDecl_ with arguments _envRecord_ and _privateEnv_.
-                  1. Perform ! _envRecord_.InitializeBinding(_name_, _funcObj_).
-            1. Remove _moduleContext_ from the execution context stack.
-            1. Return ~unused~.
-          </emu-alg>
-        </emu-clause>
-
-        <emu-clause id="sec-resolveexport" type="concrete method">
-          <h1>
-            ResolveExport (
-              _exportName_: a String,
-              optional _resolveSet_: a List of Records with fields [[Module]] (a Module Record) and [[ExportName]] (a String),
-            ): a ResolvedBinding Record, *null*, or ~ambiguous~
-          </h1>
-          <dl class="header">
-            <dt>for</dt>
-            <dd>a Source Text Module Record _module_</dd>
-
-            <dt>description</dt>
-            <dd>
-              <p>ResolveExport attempts to resolve an imported binding to the actual defining module and local binding name. The defining module may be the module represented by the Module Record this method was invoked on or some other module that is imported by that module. The parameter _resolveSet_ is used to detect unresolved circular import/export paths. If a pair consisting of specific Module Record and _exportName_ is reached that is already in _resolveSet_, an import circularity has been encountered. Before recursively calling ResolveExport, a pair consisting of _module_ and _exportName_ is added to _resolveSet_.</p>
-              <p>If a defining module is found, a ResolvedBinding Record { [[Module]], [[BindingName]] } is returned. This record identifies the resolved binding of the originally requested export, unless this is the export of a namespace with no local binding. In this case, [[BindingName]] will be set to ~namespace~ <ins>or ~deferred-namespace~</ins>. If no definition was found or the request is found to be circular, *null* is returned. If the request is found to be ambiguous, ~ambiguous~ is returned.</p>
-            </dd>
-          </dl>
-
-          <emu-alg>
-            1. Assert: _module_.[[Status]] is not ~new~.
-            1. If _resolveSet_ is not present, set _resolveSet_ to a new empty List.
-            1. For each Record { [[Module]], [[ExportName]] } _record_ of _resolveSet_, do
-              1. If _module_ and _record_.[[Module]] are the same Module Record and _exportName_ is _record_.[[ExportName]], then
-                1. Assert: This is a circular import request.
-                1. Return *null*.
-            1. Append the Record { [[Module]]: _module_, [[ExportName]]: _exportName_ } to _resolveSet_.
-            1. For each ExportEntry Record _exportEntry_ of _module_.[[LocalExportEntries]], do
-              1. If _exportEntry_.[[ExportName]] is _exportName_, then
-                1. Assert: _module_ provides the direct binding for this export.
-                1. Return ResolvedBinding Record { [[Module]]: _module_, [[BindingName]]: _exportEntry_.[[LocalName]] }.
-            1. For each ExportEntry Record _exportEntry_ of _module_.[[IndirectExportEntries]], do
-              1. If _exportEntry_.[[ExportName]] is _exportName_, then
-                1. Assert: _exportEntry_.[[ModuleRequest]] is not *null*.
-                1. Let _importedModule_ be GetImportedModule(_module_, _exportEntry_.[[ModuleRequest]]).
-                1. If _exportEntry_.[[ImportName]] is ~namespace~, then
-                  1. Assert: _module_ does not provide the direct binding for this export.
-                  1. <ins>If _exportEntry_.[[ModuleRequest]].[[Phase]] is ~defer~, then</ins>
-                    1. <ins>Return ResolvedBinding Record { [[Module]]: _importedModule_, [[BindingName]]: ~deferred-namespace~ }.</ins>
-                  1. <ins>Else,</ins>
-                    1. <ins>Assert: _exportEntry_.[[ModuleRequest]].[[Phase]] is ~evaluation~.</ins>
-                    1. Return ResolvedBinding Record { [[Module]]: _importedModule_, [[BindingName]]: ~namespace~ }.
-                1. Else,
-                  1. Assert: _module_ imports a specific binding for this export.
-                  1. Assert: _exportEntry_.[[ImportName]] is a String.
-                  1. Return _importedModule_.ResolveExport(_exportEntry_.[[ImportName]], _resolveSet_).
-            1. If _exportName_ is *"default"*, then
-              1. Assert: A `default` export was not explicitly defined by this module.
-              1. Return *null*.
-              1. NOTE: A `default` export cannot be provided by an `export * from "mod"` declaration.
-            1. Let _starResolution_ be *null*.
-            1. For each ExportEntry Record _exportEntry_ of _module_.[[StarExportEntries]], do
-              1. Assert: _exportEntry_.[[ModuleRequest]] is not *null*.
-              1. Let _importedModule_ be GetImportedModule(_module_, _exportEntry_.[[ModuleRequest]]).
-              1. Let _resolution_ be _importedModule_.ResolveExport(_exportName_, _resolveSet_).
-              1. If _resolution_ is ~ambiguous~, return ~ambiguous~.
-              1. If _resolution_ is not *null*, then
-                1. Assert: _resolution_ is a ResolvedBinding Record.
-                1. If _starResolution_ is *null*, then
-                  1. Set _starResolution_ to _resolution_.
-                1. [id="step-resolveexport-conflict"] Else,
-                  1. Assert: There is more than one `*` export that includes the requested name.
-                  1. If _resolution_.[[Module]] and _starResolution_.[[Module]] are not the same Module Record, return ~ambiguous~.
-                  1. If _resolution_.[[BindingName]] is not _starResolution_.[[BindingName]], return ~ambiguous~.
-            1. Return _starResolution_.
-          </emu-alg>
+                  1. Let _resolution_ be _importedModule_.ResolveExport(_importEntry_.[[ImportName]]).
+                  1. If _resolution_ is either *null* or ~ambiguous~, throw a *SyntaxError* exception.
+                  1. If _resolution_.[[BindingName]] is <ins>either</ins> ~namespace~ <ins>or ~deferred-namespace~</ins>, then
+                    1. <ins>If _resolution_.[[BindingName]] is ~namespace~, let _phase_ be ~evaluation~; else let _phase_ be ~defer~.</ins>
+                    1. Let _namespace_ be GetModuleNamespace(_resolution_.[[Module]], <ins>_phase_</ins>).
+                    1. Perform ! _envRecord_.CreateImmutableBinding(_importEntry_.[[LocalName]], *true*).
+                    1. Perform ! _envRecord_.InitializeBinding(_importEntry_.[[LocalName]], _namespace_).
+                  1. Else,
+                    1. Perform CreateImportBinding(_envRecord_, _importEntry_.[[LocalName]], _resolution_.[[Module]], _resolution_.[[BindingName]]).
+              1. Let _moduleContext_ be a new ECMAScript code execution context.
+              1. Set the Function of _moduleContext_ to *null*.
+              1. Assert: _module_.[[Realm]] is not *undefined*.
+              1. Set the Realm of _moduleContext_ to _module_.[[Realm]].
+              1. Set the ScriptOrModule of _moduleContext_ to _module_.
+              1. Set the VariableEnvironment of _moduleContext_ to _module_.[[Environment]].
+              1. Set the LexicalEnvironment of _moduleContext_ to _module_.[[Environment]].
+              1. Set the PrivateEnvironment of _moduleContext_ to *null*.
+              1. Set _module_.[[Context]] to _moduleContext_.
+              1. Push _moduleContext_ onto the execution context stack; _moduleContext_ is now the running execution context.
+              1. Let _code_ be _module_.[[ECMAScriptCode]].
+              1. Let _variableDecls_ be the VarScopedDeclarations of _code_.
+              1. Let _declaredVariableNames_ be a new empty List.
+              1. For each element _variableDecl_ of _variableDecls_, do
+                1. For each element _name_ of the BoundNames of _variableDecl_, do
+                  1. If _declaredVariableNames_ does not contain _name_, then
+                    1. Perform ! _envRecord_.CreateMutableBinding(_name_, *false*).
+                    1. Perform ! _envRecord_.InitializeBinding(_name_, *undefined*).
+                    1. Append _name_ to _declaredVariableNames_.
+              1. Let _lexicalDecls_ be the LexicallyScopedDeclarations of _code_.
+              1. Let _privateEnv_ be *null*.
+              1. For each element _lexicalDecl_ of _lexicalDecls_, do
+                1. For each element _name_ of the BoundNames of _lexicalDecl_, do
+                  1. If IsConstantDeclaration of _lexicalDecl_ is *true*, then
+                    1. Perform ! _envRecord_.CreateImmutableBinding(_name_, *true*).
+                  1. Else,
+                    1. Perform ! _envRecord_.CreateMutableBinding(_name_, *false*).
+                  1. If _lexicalDecl_ is either a |FunctionDeclaration|, a |GeneratorDeclaration|, an |AsyncFunctionDeclaration|, or an |AsyncGeneratorDeclaration|, then
+                    1. Let _funcObj_ be InstantiateFunctionDeclaration of _lexicalDecl_ with arguments _envRecord_ and _privateEnv_.
+                    1. Perform ! _envRecord_.InitializeBinding(_name_, _funcObj_).
+              1. Remove _moduleContext_ from the execution context stack.
+              1. Return ~unused~.
+            </emu-alg>
+          </emu-clause>
         </emu-clause>
       </emu-clause>
 
@@ -2425,7 +2437,7 @@ contributors: Nicolò Ribaudo
 <emu-clause id="sec-control-abstraction-objects" number="27">
   <h1>Control Abstraction Objects</h1>
 
-  <emu-clause id="sec-promise-objects" number="2">
+  <emu-clause id="sec-promise-objects" number="5">
     <h1>Promise Objects</h1>
 
     <emu-clause id="sec-properties-of-the-promise-constructor" number="4">
