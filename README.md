@@ -14,9 +14,12 @@ Slides:
 - 2021-01 - [Stage 1](https://docs.google.com/presentation/d/17NsxHzAC2RlP5rB3wrns9O2Z-NduSpcm2_GOVo2TnKE) ([notes](https://github.com/tc39/notes/blob/main/meetings/2021-01/jan-28.md#defer-module-import-eval))
 - 2022-11 - [Take two: Defer Module Evaluation](https://docs.google.com/presentation/d/10cn4SfVY20no6JmtWL72JLD6rmJ-dnafIfh8XmmC7mA) ([notes](https://github.com/tc39/notes/blob/main/meetings/2022-11/nov-30.md#deferred-module-evaluation))
 - 2023-07 - [Deferred import evaluation for Stage 2](https://docs.google.com/presentation/d/1rSsVsFsnXQZ8pEGFwAGiVbVqndr4DHEUqTGEM9Au0_4) ([notes](https://github.com/tc39/notes/blob/main/meetings/2023-07/july-11.md#deferred-import-evaluation))
-- 2024-04 - [Deferred import evaluation for Stage 2.7](https://docs.google.com/presentation/d/1oPEF8nA9Iq5cAqjN-FqMigNNfz6lWCUbNfIsEjRXf4Y/edit#slide=id.p)
-- 2024-06 - [Deferred import evaluation for Stage 2.7 (2)](https://docs.google.com/presentation/d/1EjV6QbT4bvcOdWj-gCLwP5fcEWRfewzbrI3vOI11LA8/edit#slide=id.p)
-- 2025-01 - [`import defer` for Stage 3](https://docs.google.com/presentation/d/1LjsJhdTIP3wgo1odtVa-qbfyGU5M1W9YMm0AtKnJJKk)
+- 2024-04 - [Deferred import evaluation for Stage 2.7](https://docs.google.com/presentation/d/1oPEF8nA9Iq5cAqjN-FqMigNNfz6lWCUbNfIsEjRXf4Y/edit#slide=id.p) ([notes](https://github.com/tc39/notes/blob/main/meetings/2024-04/april-09.md#deferred-import-evaluation-for-stage-27-without-tree-shakeable-exports))
+- 2024-06 - [Deferred import evaluation for Stage 2.7 (2)](https://docs.google.com/presentation/d/1EjV6QbT4bvcOdWj-gCLwP5fcEWRfewzbrI3vOI11LA8/edit#slide=id.p) ([notes](https://github.com/tc39/notes/blob/main/meetings/2024-06/june-11.md#deferred-import-evaluation-for-stage-27))
+- 2025-02 - [`import defer` for Stage 3](https://docs.google.com/presentation/d/1LjsJhdTIP3wgo1odtVa-qbfyGU5M1W9YMm0AtKnJJKk) ([notes](https://github.com/tc39/notes/blob/main/meetings/2025-02/february-18.md#import-defer-for-stage-3))
+- 2026-03 - [`import defer` interaction with tc39/ecma262#3715, and shielding dynamic `import.defer` against `Promise.prototype` monkey patching](https://docs.google.com/presentation/d/1T1M7X-cS_ODKOl6Nsq-_YmHusVoD6bPtAS_MHzxzgTw) ([notes](https://github.com/tc39/notes/blob/main/meetings/2026-03/march-10.md#import-defer-interaction-with-tc39ecma2623715-and-normative-pr-shield-dynamic-import-defer-against-promiseprototype-monkey-patch))
+- 2026-07 - [`import defer` Stage 3 updates](https://docs.google.com/presentation/d/1pH5SCZRJaN-HFeOn0WZ9KD64vvunPZdxhyYuMMHZLC8) ([notes](https://github.com/tc39/notes/blob/main/meetings/2026-07/july-20.md#import-defer-stage-3-updates))
+- 2026-11 - [`import defer` bug with cycles and top-level await](https://docs.google.com/presentation/d/1DCNVx0FxZs9QZT7dd7XF9quj-64C3Kue_fb72ysKm3w)
 
 ## Background
 
